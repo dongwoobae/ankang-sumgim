@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { checkVisitCare, estimateCopay } from "@/lib/calculator";
+import { checkVisitCare, estimateCopay, parseVisits } from "@/lib/calculator";
 
 describe("checkVisitCare", () => {
   it.each([
@@ -27,8 +27,36 @@ describe("checkVisitCare", () => {
     ["5", 180, 20, { status: "conditional", reason: "grade5-cognitive-activity" }],
     ["5", 90, 20, { status: "blocked", reason: "grade5-general" }],
     ["5", 210, 4, { status: "blocked", reason: "grade5-general" }],
+
+    // 하루 1회만 되는 이용은 가장 긴 달(31일)에도 31회를 넘을 수 없다
+    ["5", 150, 31, { status: "conditional", reason: "grade5-cognitive-activity" }],
+    ["5", 150, 32, { status: "blocked", reason: "once-a-day-over-limit" }],
+    ["5", 90, 32, { status: "blocked", reason: "grade5-general" }],
+    ["1", 240, 32, { status: "blocked", reason: "once-a-day-over-limit" }],
+    ["2", 210, 32, { status: "blocked", reason: "once-a-day-over-limit" }],
+
+    // 180분 이하는 하루 3회까지 되므로 32회부터 조건을 알리고 94회부터 막는다
+    ["3", 60, 32, { status: "conditional", reason: "multiple-visits-a-day" }],
+    ["1", 180, 93, { status: "conditional", reason: "multiple-visits-a-day" }],
+    ["3", 60, 94, { status: "blocked", reason: "three-a-day-over-limit" }],
+    ["2", 30, 94, { status: "blocked", reason: "three-a-day-over-limit" }],
   ])("%s등급 %s분 %s회", (grade, duration, visits, want) => {
     expect(checkVisitCare(grade, duration, visits)).toEqual(want);
+  });
+});
+
+describe("parseVisits", () => {
+  it.each([
+    ["1", 1],
+    ["20", 20],
+    [" 20 ", 20],
+  ])("%j은 %d회로 읽는다", (input, want) => {
+    expect(parseVisits(input)).toBe(want);
+  });
+
+  // parseInt처럼 앞자리만 읽으면 4.9회가 4회가 되어 월 4회 제한까지 통과한다
+  it.each(["", "0", "-3", "4.9", "0.9", "1e2", "20회"])("%j은 횟수로 읽지 않는다", (input) => {
+    expect(parseVisits(input)).toBeNaN();
   });
 });
 

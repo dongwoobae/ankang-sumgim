@@ -3,7 +3,14 @@
 import { useState } from "react";
 import Link from "next/link";
 import { Calculator, Info } from "lucide-react";
-import { checkVisitCare, estimateCopay, RATE_YEAR, type VisitCareCheck } from "@/lib/calculator";
+import {
+  checkVisitCare,
+  estimateCopay,
+  MAX_VISITS,
+  parseVisits,
+  RATE_YEAR,
+  type VisitCareCheck,
+} from "@/lib/calculator";
 
 type Rate = {
   id: string;
@@ -43,6 +50,14 @@ const BLOCKED_NOTICE: Record<
     title: "3·4등급은 3시간 30분 이상 이용을 월 4회까지만 계산합니다",
     body: "3·4등급은 수급자의 특별한 요청이 있을 때 월 4일까지만 3시간 30분 이상 연속으로 이용할 수 있습니다. 월 이용 횟수를 4회 이하로 입력하시거나, 다른 이용 계획은 상담으로 안내받으세요.",
   },
+  "once-a-day-over-limit": {
+    title: "이 이용 시간은 월 31회까지만 계산합니다",
+    body: "선택하신 등급과 이용 시간은 하루 1회까지만 이용할 수 있습니다. 월 이용 횟수를 31회 이하로 입력하시거나, 다른 이용 계획은 상담으로 안내받으세요.",
+  },
+  "three-a-day-over-limit": {
+    title: "방문요양은 월 93회까지만 계산합니다",
+    body: "방문요양은 하루 3회까지만 이용할 수 있습니다. 월 이용 횟수를 93회 이하로 입력하시거나, 다른 이용 계획은 상담으로 안내받으세요.",
+  },
 };
 
 const CONDITIONAL_NOTE: Record<
@@ -52,7 +67,9 @@ const CONDITIONAL_NOTE: Record<
   "long-visit-request":
     "3·4등급의 3시간 30분 이상 연속 이용은 수급자의 특별한 요청이 있을 때 월 4일까지 가능합니다.",
   "grade5-cognitive-activity":
-    "5등급은 인지활동형 방문요양(1일 1회)으로 이용하실 수 있으며, 아래 금액은 그 기준입니다.",
+    "5등급은 인지활동형 방문요양(1일 1회)으로 이용하실 수 있으며, 아래 금액은 그 기준입니다. 주·야간보호를 이용하는 날에는 인지활동형 방문요양을 받을 수 없습니다.",
+  "multiple-visits-a-day":
+    "하루 2~3회 이용은 식사 도움, 외출 동행 등이 필요한 경우에 가능하며, 방문 간격이 2시간 이상이어야 합니다.",
 };
 
 function formatKRW(n: number) {
@@ -71,7 +88,8 @@ export default function CalculatorClient({ rates, limits }: { rates: Rate[]; lim
 
   const selectedLimit = limits.find((l) => l.grade === grade);
   const selectedRate = rates.find((r) => r.duration_minutes === duration);
-  const visitsNum = parseInt(visits, 10);
+  const visitsNum = parseVisits(visits);
+  const visitsInvalid = visits !== "" && Number.isNaN(visitsNum);
 
   const check = grade ? checkVisitCare(grade, duration, visitsNum) : null;
   const blocked = check?.status === "blocked" ? BLOCKED_NOTICE[check.reason] : null;
@@ -165,14 +183,22 @@ export default function CalculatorClient({ rates, limits }: { rates: Rate[]; lim
                 <input
                   type="number"
                   min={1}
-                  max={31}
+                  max={MAX_VISITS}
                   value={visits}
+                  aria-label="월 이용 횟수"
+                  aria-invalid={visitsInvalid}
+                  aria-describedby={visitsInvalid ? "visits-error" : undefined}
                   onChange={(e) => setVisits(e.target.value)}
                   placeholder="예: 20"
                   className="flex-1 rounded-xl border border-line bg-paper-2 px-4 py-3 text-sm text-ink-2 transition-colors focus:border-pop focus:outline-none"
                 />
                 <span className="text-sm font-medium text-muted">회 / 월</span>
               </div>
+              {visitsInvalid && (
+                <p id="visits-error" className="mt-3 text-sm" style={{ color: "var(--warn)" }}>
+                  월 이용 횟수는 1 이상의 정수로 입력해 주세요.
+                </p>
+              )}
             </div>
           </>
         )}
@@ -227,7 +253,7 @@ export default function CalculatorClient({ rates, limits }: { rates: Rate[]; lim
               <Row
                 label="급여 한도 내 이용금액"
                 value={formatKRW(result.covered)}
-                sub="건강보험 적용 부분"
+                sub="장기요양보험 적용 부분"
               />
               {result.excess > 0 && (
                 <Row
@@ -260,6 +286,11 @@ export default function CalculatorClient({ rates, limits }: { rates: Rate[]; lim
                 <p className="text-base font-bold text-ink-2">월 예상 본인부담금 합계</p>
                 <p className="text-2xl font-bold text-pop">{formatKRW(result.totalOop)}</p>
               </div>
+              <p className="text-xs leading-relaxed text-muted">
+                이 달에 방문요양만 이용하는 경우의 금액입니다. 월 한도액은 방문목욕, 방문간호,
+                주·야간보호 등 다른 재가급여와 함께 쓰므로, 같이 이용하시면 한도 초과분이 늘어
+                부담금이 커질 수 있습니다.
+              </p>
             </div>
           </div>
         ) : (
@@ -286,7 +317,8 @@ export default function CalculatorClient({ rates, limits }: { rates: Rate[]; lim
             </p>
             <p>
               일요일·공휴일이 아닌 날 06시~22시 이용 기준입니다. 22시~06시와 일요일은 30%,
-              공휴일(노동절 포함)은 60%가 가산됩니다.
+              공휴일(노동절 포함)은 60%가 가산됩니다. 5등급이 이용하는 인지활동형 방문요양에는
+              야간(22시~06시) 가산이 없습니다.
             </p>
             <p>
               정확한 비용은 담당 복지사와 상담하시거나 전화{" "}
