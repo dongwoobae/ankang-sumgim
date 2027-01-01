@@ -7,8 +7,29 @@ export const RATE_YEAR = 2027;
 
 export type VisitCareCheck =
   | { status: "ok" }
-  | { status: "conditional"; reason: "long-visit-request" | "grade5-cognitive-activity" }
-  | { status: "blocked"; reason: "cognitive-support" | "grade5-general" | "long-visit-over-limit" };
+  | {
+      status: "conditional";
+      reason: "long-visit-request" | "grade5-cognitive-activity" | "multiple-visits-a-day";
+    }
+  | {
+      status: "blocked";
+      reason:
+        | "cognitive-support"
+        | "grade5-general"
+        | "long-visit-over-limit"
+        | "once-a-day-over-limit"
+        | "three-a-day-over-limit";
+    };
+
+// 어느 달인지 묻지 않으므로 하루 단위 제한은 가장 긴 달로 환산한다.
+const MAX_DAYS = 31;
+export const MAX_VISITS = MAX_DAYS * 3;
+
+/** 1 이상의 정수만 횟수로 읽는다. 그 밖의 입력은 NaN이다. */
+export function parseVisits(input: string): number {
+  const text = input.trim();
+  return /^\d+$/.test(text) && Number(text) > 0 ? Number(text) : NaN;
+}
 
 export function checkVisitCare(
   grade: string,
@@ -20,10 +41,13 @@ export function checkVisitCare(
   if (durationMinutes === null) return { status: "ok" };
 
   // 제17조 제5항·제7항: 일반 방문요양은 받을 수 없고 인지활동형(1회 120~180분)만 받는다.
+  // 인지활동형은 1일 1회다.
   if (grade === "5") {
-    return durationMinutes >= 120 && durationMinutes <= 180
-      ? { status: "conditional", reason: "grade5-cognitive-activity" }
-      : { status: "blocked", reason: "grade5-general" };
+    if (durationMinutes < 120 || durationMinutes > 180)
+      return { status: "blocked", reason: "grade5-general" };
+    return visits > MAX_DAYS
+      ? { status: "blocked", reason: "once-a-day-over-limit" }
+      : { status: "conditional", reason: "grade5-cognitive-activity" };
   }
 
   // 제19조 제4항: 210분 이상 연속 이용은 특별한 요청이 있을 때 월 4일까지다.
@@ -33,6 +57,16 @@ export function checkVisitCare(
       : { status: "conditional", reason: "long-visit-request" };
   }
 
+  // 제19조 제2항: 1·2등급의 210분·240분 수가는 1일 1회만 산정한다.
+  if (durationMinutes >= 210) {
+    return visits > MAX_DAYS
+      ? { status: "blocked", reason: "once-a-day-over-limit" }
+      : { status: "ok" };
+  }
+
+  // 제19조 제1항: 180분까지는 필요한 경우 1일 3회까지 산정한다.
+  if (visits > MAX_VISITS) return { status: "blocked", reason: "three-a-day-over-limit" };
+  if (visits > MAX_DAYS) return { status: "conditional", reason: "multiple-visits-a-day" };
   return { status: "ok" };
 }
 
