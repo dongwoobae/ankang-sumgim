@@ -1,5 +1,6 @@
 import { adminSupabase } from "@/lib/supabase/admin";
 import { saveServiceRates, saveGradeLimits } from "@/app/actions/admin/calculator";
+import { RATE_YEAR } from "@/lib/calculator";
 import { Calculator } from "lucide-react";
 
 const GRADE_ORDER = ["1", "2", "3", "4", "5", "cognitive_support"];
@@ -51,7 +52,9 @@ export default async function AdminCalculatorPage() {
 
       {/* 방문요양 수가 */}
       <section className="mb-10">
-        <h2 className="text-[#1A2E4A] font-bold text-base mb-4">방문요양 수가 (2026년 기준)</h2>
+        <h2 className="text-[#1A2E4A] font-bold text-base mb-4">
+          방문요양 수가 ({RATE_YEAR}년 기준)
+        </h2>
         <form action={saveServiceRates}>
           <div className="bg-[#FFFFFF] border border-[#A8C4E0]/50 rounded-xl overflow-hidden">
             <div className="grid grid-cols-[1fr_1fr_auto] gap-4 px-5 py-3 bg-[#EEF4FB] border-b border-[#A8C4E0]/40 text-[#5A7A99] text-xs font-semibold">
@@ -98,7 +101,7 @@ export default async function AdminCalculatorPage() {
       {/* 등급별 월 한도액 */}
       <section>
         <h2 className="text-[#1A2E4A] font-bold text-base mb-4">
-          등급별 월 급여 한도액 (2026년 기준)
+          등급별 월 급여 한도액 ({RATE_YEAR}년 기준)
         </h2>
         <form action={saveGradeLimits}>
           <div className="bg-[#FFFFFF] border border-[#A8C4E0]/50 rounded-xl overflow-hidden">

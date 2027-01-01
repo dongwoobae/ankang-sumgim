@@ -1,6 +1,7 @@
 import { unstable_cache } from "next/cache";
 import { adminSupabase } from "@/lib/supabase/admin";
 import { type Metadata } from "next";
+import { RATE_YEAR } from "@/lib/calculator";
 import { pageMetadata } from "@/lib/seo";
 import CalculatorClient from "./CalculatorClient";
 import PageHero from "@/components/board/PageHero";
@@ -26,7 +27,8 @@ const getCalculatorData = unstable_cache(
     ]);
     return { rates: rates ?? [], limits: limits ?? [] };
   },
-  ["calculator-data"],
+  // 이 캐시는 배포해도 남는다. 연도를 키에 넣어 새 고시를 배포하면 DB를 다시 읽게 한다.
+  ["calculator-data", String(RATE_YEAR)],
   { revalidate: false, tags: ["calculator-data"] },
 );
 

@@ -115,7 +115,7 @@ export default function InsurancePage() {
               <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
                 {[
                   { label: "신청 대상", value: "65세 이상 또는\n노인성 질환자" },
-                  { label: "보험료", value: "소득의\n0.9448%" },
+                  { label: "보험료", value: "소득의\n0.9994%" },
                   { label: "본인 부담금", value: "재가서비스\n15%" },
                   { label: "시행일", value: "2008년\n7월 1일" },
                 ].map((item, i) => (

@@ -3,7 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { Calculator, Info } from "lucide-react";
-import { checkVisitCare, estimateCopay, type VisitCareCheck } from "@/lib/calculator";
+import { checkVisitCare, estimateCopay, RATE_YEAR, type VisitCareCheck } from "@/lib/calculator";
 
 type Rate = {
   id: string;
@@ -276,8 +276,8 @@ export default function CalculatorClient({ rates, limits }: { rates: Rate[]; lim
           <Info size={16} className="mt-0.5 flex-shrink-0 text-muted" />
           <div className="space-y-1 text-xs leading-relaxed text-muted">
             <p>
-              본 계산기는 <strong className="text-ink-2">방문요양 서비스</strong> 기준이며, 2026년
-              보건복지부 고시 수가를 반영합니다.
+              본 계산기는 <strong className="text-ink-2">방문요양 서비스</strong> 기준이며,{" "}
+              {RATE_YEAR}년 보건복지부 고시 수가를 반영합니다.
             </p>
             <p>
               일반 수급자 기준 본인부담률 <strong className="text-ink-2">15%</strong>가 적용됩니다.
@@ -285,8 +285,8 @@ export default function CalculatorClient({ rates, limits }: { rates: Rate[]; lim
               또는 9%를 부담합니다.
             </p>
             <p>
-              일요일·공휴일이 아닌 날 06시~22시 이용 기준입니다. 22시~06시와 일요일은 30%, 공휴일과
-              근로자의 날은 50%가 가산됩니다.
+              일요일·공휴일이 아닌 날 06시~22시 이용 기준입니다. 22시~06시와 일요일은 30%,
+              공휴일(노동절 포함)은 60%가 가산됩니다.
             </p>
             <p>
               정확한 비용은 담당 복지사와 상담하시거나 전화{" "}
